@@ -25,19 +25,24 @@ main(int argc, char* argv[])
 		printf("parent pid: %d\n", getpid());
 		printf("child pid: %d\n", pid);
 		
-		int cexitcode;
+		int cexitcode, cpid;
 		if (mode == 1) {
-			int cpid = wait(&cexitcode);
+			cpid = wait(&cexitcode);
 			printf("child with pid = %d ended\n", cpid);
+			printf("child exit code: %d\n", cexitcode);
 			exit(0);
 		}
 		else {
 			kill(pid);
+			cpid = wait(&cexitcode);
+			printf("child with pid = %d killed\n", cpid);
+			printf("child exit code: %d\n", cexitcode);
+			exit(0);
 		}
 	}
 	else if (pid == 0) {
 		sleep(50);
-		exit(1);
+		exit(0);
 	}
 	else {
 		printf("fork failed. aborting\n");
