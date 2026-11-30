@@ -29,7 +29,7 @@ main (int argc, char* argv[])
       exit(1);
     }
 
-    if (*(buffer + pos) == '\n') break;  // end of line
+    if (read_ret == 0 || buffer[pos] == '\n') break;
     pos++;
 
     if (pos >= BUF_SIZE) {
@@ -39,26 +39,25 @@ main (int argc, char* argv[])
   }
 
 
-  *(buffer + pos) = '\n'; // is it really needed?
+  buffer[pos] = '\0';
+  printf("|%s|\n", buffer);
 
   char* second = strchr(buffer, ' ');
-  if (!second) {
+  if (!second || second == buffer || second[1] == '\0') {
     write(1, parse_fail, strlen(parse_fail));
     exit(3);
   }
 
-  *second = '\n';
-  int a = atoi(buffer);
-  if (a == 0) {
-    write(1, atoi_fail, strlen(atoi_fail));
-    exit(4);
+  for (char* p = buffer; *p; p++) {
+    if (p != second && (*p < '0' || *p > '9')) {
+      write(1, atoi_fail, strlen(atoi_fail));
+      exit(4);
+    }
   }
 
+  *second = '\0';
+  int a = atoi(buffer);
   int b = atoi(second + 1);
-  if (b == 0) {
-    write(1, atoi_fail, strlen(atoi_fail));
-    exit(4);
-  }
 
   int res = add(a, b);
   printf("sum is %d\n", res);
