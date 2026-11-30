@@ -24,7 +24,7 @@ write_args(int fd, int argc, char* argv[])
 
 	for (int i = 1; i < argc; i++) {
 		int len = strlen(argv[i]);
-		for (int j = 0; j < len; j++) {
+		for (int j = 0; j <= len; j++) {
 			// print \n after every argument
 			buf[used++] = j == len ? '\n' : argv[i][j];
 			if (used == BUF_SIZE) {
