@@ -91,3 +91,64 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_pgprint(void)
+{
+  vmprint(myproc()->pagetable);
+  return 0;
+}
+
+static int
+pageflags(int clear)
+{
+  struct proc *p = myproc();
+  uint64 addr;
+  int len, mask, found = 0;
+
+  argaddr(0, &addr);
+  argint(1, &len);
+  argint(2, &mask);
+
+  // check if mask valid
+  if (mask == 0 || (mask & ~(PTE_A | PTE_D))) return -1;
+
+  // check if [addr; addr + len] inside memory size 
+  if (len < 0 || addr > p->sz || len > p->sz - addr) return -1;
+
+  if (len == 0) return 0;
+
+  uint64 start = PGROUNDDOWN(addr); 
+  uint64 end = addr + len;
+
+  // walk to find every page inside the buffer
+  for (uint64 va = start; va < end; va += PGSIZE) {
+    pte_t *pte = walk(p->pagetable, va, 0);
+    if (pte == 0 || (*pte & (PTE_V | PTE_U)) != (PTE_V | PTE_U))
+      return -1;
+    if (*pte & mask)
+      found = 1;
+  }
+
+  // if we only checked for flags and found them, return 
+  if (!clear) return found;
+
+  // buffer now valid; we can modify flags
+  for (uint64 va = start; va < end; va += PGSIZE) {
+    *walk(p->pagetable, va, 0) &= ~mask;
+  }
+
+  return 0;
+}
+
+uint64
+sys_pgclear(void)
+{
+  return pageflags(1);
+}
+
+uint64
+sys_pgcheck(void)
+{
+  return pageflags(0);
+}

@@ -102,6 +102,47 @@ walk(pagetable_t pagetable, uint64 va, int alloc)
   return &pagetable[PX(0, va)];
 }
 
+// hex with fixed width
+static char *
+hex(char *buf, uint64 value, int width)
+{
+  buf[width] = 0;
+  while(width > 0){
+    buf[--width] = "0123456789ABCDEF"[value & 15];
+    value >>= 4;
+  }
+  return buf;
+}
+
+static void
+printentries(pagetable_t table, int depth)
+{
+  static const char *indent[] = {"", "......... ", "................... "};
+  for(int i = 0; i < 512; i++){
+    pte_t pte = table[i];
+    if((pte & PTE_V) == 0)
+      continue;
+
+    uint64 pa = PTE2PA(pte);
+    char index[4], addr[17], flags[] = "RWXUGAD";
+    for(int j = 0; flags[j]; j++)
+      if((pte & (PTE_R << j)) == 0)
+        flags[j] = '_';
+    printf("%s0x%s -> 0x%s %s\n", indent[depth], hex(index, i, 3),
+           hex(addr, pa, 16), flags);
+    if((pte & (PTE_R | PTE_W | PTE_X)) == 0)
+      printentries((pagetable_t)pa, depth + 1);
+  }
+}
+
+void
+vmprint(pagetable_t table)
+{
+  char addr[17];
+  printf("PAGETABLE 0x%s\n", hex(addr, (uint64)table, 16));
+  printentries(table, 0);
+}
+
 // Look up a virtual address, return the physical address,
 // or 0 if not mapped.
 // Can only be used to look up user pages.

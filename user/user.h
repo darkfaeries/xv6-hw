@@ -22,6 +22,9 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+int pgprint(void);
+int pgclear(const volatile void*, int, int);
+int pgcheck(const volatile void*, int, int);
 
 // ulib.c
 int stat(const char*, struct stat*);
