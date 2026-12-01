@@ -61,6 +61,10 @@ fileclose(struct file *f)
 {
   struct file ff;
 
+  // Our reference keeps the lock alive. Only the owner can release it.
+  if(f->type == FD_MUTEX)
+    mutexunlock(f->mutex);
+
   acquire(&ftable.lock);
   if(f->ref < 1)
     panic("fileclose");
@@ -73,7 +77,9 @@ fileclose(struct file *f)
   f->type = FD_NONE;
   release(&ftable.lock);
 
-  if(ff.type == FD_PIPE){
+  if(ff.type == FD_MUTEX){
+    mutexclose(ff.mutex);
+  } else if(ff.type == FD_PIPE){
     pipeclose(ff.pipe, ff.writable);
   } else if(ff.type == FD_INODE || ff.type == FD_DEVICE){
     begin_op();
