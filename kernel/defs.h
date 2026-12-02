@@ -148,6 +148,10 @@ void            trapinithart(void);
 extern struct spinlock tickslock;
 void            usertrapret(void);
 
+// rtc.c
+void            rtcinit(void);
+uint64          rtcread(void);
+
 // uart.c
 void            uartinit(void);
 void            uartintr(void);
