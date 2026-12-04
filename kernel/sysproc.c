@@ -91,3 +91,22 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_dmesg(void)
+{
+  uint64 dst;
+  int size;
+  argaddr(0, &dst);
+  argint(1, &size);
+  return dmesgread(dst, size);
+}
+
+uint64
+sys_logctl(void)
+{
+  int mask, duration;
+  argint(0, &mask);
+  argint(1, &duration);
+  return logconfigure(mask, duration);
+}

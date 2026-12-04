@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "dmesg.h"
 
 struct spinlock tickslock;
 uint ticks;
@@ -166,6 +167,7 @@ clockintr()
   if(cpuid() == 0){
     acquire(&tickslock);
     ticks++;
+    logtick();
     wakeup(&ticks);
     release(&tickslock);
   }
@@ -197,6 +199,7 @@ devintr()
     } else if(irq == VIRTIO0_IRQ){
       virtio_disk_intr();
     } else if(irq){
+      logevent(LOG_IRQ, "irq=%d unknown device", irq);
       printf("unexpected interrupt irq=%d\n", irq);
     }
 

@@ -8,6 +8,7 @@
 #include "types.h"
 #include "riscv.h"
 #include "defs.h"
+#include "dmesg.h"
 #include "param.h"
 #include "memlayout.h"
 #include "spinlock.h"
@@ -294,6 +295,7 @@ virtio_disk_rw(struct buf *b, int write)
 void
 virtio_disk_intr()
 {
+  int completed = 0;
   acquire(&disk.vdisk_lock);
 
   // the device won't raise another interrupt until we tell it
@@ -321,7 +323,9 @@ virtio_disk_intr()
     wakeup(b);
 
     disk.used_idx += 1;
+    completed++;
   }
 
   release(&disk.vdisk_lock);
+  logevent(LOG_IRQ, "irq=%d virtio completed=%d", VIRTIO0_IRQ, completed);
 }

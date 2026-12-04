@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "dmesg.h"
 
 struct cpu cpus[NCPU];
 
@@ -318,6 +319,8 @@ fork(void)
   np->parent = p;
   release(&wait_lock);
 
+  logevent(LOG_PROC, "fork parent=%d child=%d", p->pid, pid);
+
   acquire(&np->lock);
   np->state = RUNNABLE;
   release(&np->lock);
@@ -366,6 +369,10 @@ exit(int status)
   p->cwd = 0;
 
   acquire(&wait_lock);
+
+  // wait_lock keeps the parent stable even if it is exiting on another CPU.
+  logevent(LOG_PROC, "exit pid=%d parent=%d status=%d",
+           p->pid, p->parent->pid, status);
 
   // Give any children to init.
   reparent(p);

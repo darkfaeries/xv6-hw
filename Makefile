@@ -6,6 +6,7 @@ OBJS = \
   $K/start.o \
   $K/console.o \
   $K/printf.o \
+  $K/dmesg.o \
   $K/uart.o \
   $K/kalloc.o \
   $K/spinlock.o \
@@ -124,6 +125,9 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 
 UPROGS=\
 	$U/_cat\
+	$U/_dmesg\
+	$U/_logctl\
+	$U/_dmesgtest\
 	$U/_echo\
 	$U/_forktest\
 	$U/_grep\

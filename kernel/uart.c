@@ -9,6 +9,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "dmesg.h"
 
 // the UART control registers are memory-mapped
 // at address UART0. this macro returns the
@@ -176,16 +177,21 @@ uartgetc(void)
 void
 uartintr(void)
 {
+  int received = 0;
   // read and process incoming characters.
   while(1){
     int c = uartgetc();
     if(c == -1)
       break;
+    received++;
     consoleintr(c);
   }
 
   // send buffered characters.
   acquire(&uart_tx_lock);
+  uint64 before = uart_tx_r;
   uartstart();
+  uint64 sent = uart_tx_r - before;
   release(&uart_tx_lock);
+  logevent(LOG_IRQ, "irq=%d UART rx=%d tx=%lu", UART0_IRQ, received, sent);
 }

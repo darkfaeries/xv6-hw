@@ -22,6 +22,14 @@ void            consoleinit(void);
 void            consoleintr(int);
 void            consputc(int);
 
+// dmesg.c
+void            dmesginit(void);
+void            pr_msg(const char*, ...) __attribute__((format(printf, 1, 2)));
+void            logevent(int, const char*, ...) __attribute__((format(printf, 2, 3)));
+int             logconfigure(int, int);
+void            logtick(void);
+int             dmesgread(uint64, int);
+
 // exec.c
 int             exec(char*, char**);
 

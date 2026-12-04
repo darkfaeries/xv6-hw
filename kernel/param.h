@@ -13,3 +13,5 @@
 #define MAXPATH      128   // maximum file path name
 #define USERSTACK    1     // user stack pages
 
+#define DMESG_PAGES  4     // physical pages reserved for kernel diagnostics
+#define DMESG_SIZE   (DMESG_PAGES * PGSIZE)

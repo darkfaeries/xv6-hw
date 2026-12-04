@@ -22,6 +22,8 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+int dmesg(char *buf, int size);
+int logctl(int mask, int duration);
 
 // ulib.c
 int stat(const char*, struct stat*);
