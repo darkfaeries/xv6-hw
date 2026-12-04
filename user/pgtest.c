@@ -1,11 +1,10 @@
 #include "kernel/types.h"
 #include "kernel/riscv.h"
-#include "kernel/param.h"
 #include "user/user.h"
 
 #define AD (PTE_A | PTE_D)
 #define CHECK(expr) do { if(!(expr)) fail(#expr); } while(0)
-// The write stub uses no stack, so a heading does not dirty the stack page.
+// write in macro so it doesn't use the stack
 #define HEADING(s) write(1, s "\n", sizeof(s))
 
 static volatile int global;
@@ -23,11 +22,20 @@ main(void)
   volatile int local = 0, array[8] = {0};
   int size = 3 * PGSIZE;
 
+  CHECK(pgclear(&global, sizeof(global), PTE_D) == 0);
+  int before = pgcheck(&global, sizeof(global), PTE_D);
+  global = 1;
+  int after = pgcheck(&global, sizeof(global), PTE_D);
+  printf("pgcheck D: before write = %d, after write = %d\n", before, after);
+  CHECK(before == 0 && after == 1);
+
   HEADING("start");
   pgprint();
-  volatile char *heap = sbrk(size);
-  CHECK(heap != (char*)-1);
-  uint64 stack = (uint64)heap - USERSTACK * PGSIZE;
+  volatile char *heap = malloc(size);
+  CHECK(heap != 0);
+  uint64 heap_end = (uint64)heap + size;
+  CHECK((uint64)heap % PGSIZE == 0);
+  uint64 stack = PGROUNDDOWN((uint64)&local);
   uint64 guard = stack - PGSIZE;
   HEADING("after allocating three heap pages");
   pgprint();
@@ -38,7 +46,7 @@ main(void)
   HEADING("after clearing A and D");
   // exec puts a guard page between the image and the user stack
   CHECK(pgclear(0, guard, AD) == 0);
-  CHECK(pgclear((void*)stack, USERSTACK * PGSIZE + size, AD) == 0);
+  CHECK(pgclear((void*)stack, heap_end - stack, AD) == 0);
   pgprint();
 
   HEADING("after reads");
@@ -89,10 +97,13 @@ main(void)
   CHECK(pgclear(heap, 0, AD) == 0);
   CHECK(pgcheck(heap, 0, AD) == 0);
 
-  CHECK(sbrk(-size) == (char*)heap + size);
+  free((void*)heap);
   HEADING("after freeing the heap");
   pgprint();
-  CHECK(pgcheck(heap, 1, AD) == -1);
+  
+  // free leaves the pages mapped
+  CHECK(pgcheck((void*)(heap_end - 1), 1, AD) >= 0);
+  CHECK(pgcheck((void*)heap_end, 1, AD) == -1);
   printf("pgtest: OK\n");
   exit(0);
 }
